@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ਅੱਖਰਾਂ ਨੂੰ ਤਰਤੀਬ ਵਿੱਚ ਲਾਓ</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-bg: #eef2f7;
+            --team1-color: #e84118;
+            --team2-color: #44bd32;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--primary-bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .scoreboard {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .team-box {
+            padding: 15px 25px;
+            border-radius: 20px;
+            font-size: 26px;
+            font-weight: 900;
+            color: white;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+            transition: 0.3s;
+        }
+
+        .active-team {
+            transform: scale(1.15);
+            border: 5px solid #273c75;
+        }
+
+        .game-container {
+            width: 95%;
+            max-width: 900px;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 25px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .word-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 80px;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border-left: 10px solid #dcdde1;
+        }
+
+        .letters-pool, .target-area {
+            display: flex;
+            gap: 12px;
+            min-height: 70px;
+            flex-wrap: wrap;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .target-area {
+            background: #ffffff;
+            border: 2px dashed #b2bec3;
+        }
+
+        .letter-btn {
+            padding: 12px 18px;
+            font-size: 28px;
+            font-weight: 900;
+            cursor: pointer;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            box-shadow: 0 6px 0 #b2bec3, 0 8px 15px rgba(0,0,0,0.1);
+            transition: 0.1s;
+        }
+
+        .letter-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b2bec3;
+        }
+
+        /* ਰੰਗੀਨ ਬੈਕਗਰਾਊਂਡਸ */
+        .color-1 { background-color: #ff6b6b; box-shadow: 0 6px 0 #ee5253; }
+        .color-2 { background-color: #48dbfb; box-shadow: 0 6px 0 #0abde3; }
+        .color-3 { background-color: #ff9f43; box-shadow: 0 6px 0 #f39c12; }
+        .color-4 { background-color: #1dd1a1; box-shadow: 0 6px 0 #10ac84; }
+        .color-5 { background-color: #5f27cd; box-shadow: 0 6px 0 #341f97; }
+
+        .reset-btn {
+            background-color: #eb4d4b;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            font-size: 20px;
+            box-shadow: 0 4px 0 #c0392b;
+        }
+
+        .reset-btn:hover { background-color: #ff7979; }
+
+        .next-btn {
+            margin-top: 30px;
+            padding: 18px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            background: #273c75;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(39, 60, 117, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="color: #2f3542; font-size: 36px; margin-bottom: 10px;">ਅੱਖਰਾਂ ਨੂੰ ਤਰਤੀਬ ਵਿੱਚ ਲਾਓ</h1>
+
+    <div class="scoreboard">
+        <div id="team1-ui" class="team-box active-team" style="background-color: var(--team1-color);">
+            ਟੀਮ ਏ: <span id="score1">0</span>
+        </div>
+        <div id="team2-ui" class="team-box" style="background-color: var(--team2-color);">
+            ਟੀਮ ਬੀ: <span id="score2">0</span>
+        </div>
+    </div>
+
+    <div class="game-container" id="game-board">
+        </div>
+
+    <button class="next-btn" onclick="switchTurn()">ਅਗਲੀ ਟੀਮ ਦੀ ਵਾਰੀ</button>
+
+<script>
+    const punjabiWords = [
+        "ਸੇਬ", "ਕੇਲਾ", "ਅੰਬ", "ਰੋਟੀ", "ਪਾਣੀ", "ਦੁੱਧ", "ਚਾਹ", "ਸਬਜ਼ੀ", "ਮਟਰ", "ਗਾਜਰ",
+        "ਕੁਰਸੀ", "ਮੇਜ", "ਪੱਖਾ", "ਕਿਤਾਬ", "ਬਾਗ", "ਸਕੂਲ", "ਸ਼ਹਿਰ", "ਬੱਸ", "ਕਾਰ", "ਸਾਈਕਲ",
+        "ਭੋਜਨ", "ਜਲੇਬੀ", "ਲੱਡੂ", "ਬਰਫੀ", "ਪਨੀਰ", "ਸਮੋਸਾ", "ਥਾਲੀ", "ਗਲਾਸ", "ਕੋਲੀ", "ਚਮਚ"
+    ];
+
+    let currentTeam = 1;
+    let scores = { 1: 0, 2: 0 };
+
+    // ਮਾਤਰਾਵਾਂ ਨੂੰ ਅੱਖਰਾਂ ਨਾਲ ਜੋੜਨ ਲਈ ਫੰਕਸ਼ਨ
+    function splitPunjabiLetters(word) {
+        // ਇਹ RegEx ਮਾਤਰਾਵਾਂ, ਬਿੰਦੀ, ਟਿੱਪੀ, ਅੱਧਕ ਨੂੰ ਪਿਛਲੇ ਅੱਖਰ ਨਾਲ ਜੋੜਦਾ ਹੈ
+        return word.match(/[\u0A00-\u0A7F][\u0A01-\u0A03\u0A3C\u0A3E-\u0A4C\u0A51\u0A70-\u0A71\u0A75]*/g);
+    }
+
+    function shuffle(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function createGame() {
+        const board = document.getElementById('game-board');
+        board.innerHTML = '';
+        
+        const selectedWords = shuffle([...punjabiWords]).slice(0, 5);
+
+        selectedWords.forEach((word, index) => {
+            const row = document.createElement('div');
+            row.className = 'word-row';
+            row.id = `row-${index}`;
+            
+            const pool = document.createElement('div');
+            pool.className = 'letters-pool';
+            pool.id = `pool-${index}`;
+
+            const target = document.createElement('div');
+            target.className = 'target-area';
+            target.id = `target-${index}`;
+
+            const resetBtn = document.createElement('button');
+            resetBtn.className = 'reset-btn';
+            resetBtn.innerHTML = '✕';
+            resetBtn.title = "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ";
+            resetBtn.onclick = () => resetRow(index, word);
+
+            const letters = splitPunjabiLetters(word);
+            const shuffledLetters = shuffle([...letters]);
+
+            shuffledLetters.forEach((char, i) => {
+                const btn = document.createElement('button');
+                btn.className = `letter-btn color-${(i % 5) + 1}`;
+                btn.innerText = char;
+                
+                btn.onclick = () => {
+                    if (btn.parentElement === pool) {
+                        target.appendChild(btn);
+                        checkWord(word, target, row);
+                    }
+                };
+                pool.appendChild(btn);
+            });
+
+            row.appendChild(pool);
+            row.appendChild(target);
+            row.appendChild(resetBtn);
+            board.appendChild(row);
+        });
+    }
+
+    function resetRow(index, word) {
+        const row = document.getElementById(`row-${index}`);
+        const pool = document.getElementById(`pool-${index}`);
+        const target = document.getElementById(`target-${index}`);
+        
+        row.style.background = '#f8f9fa';
+        // ਸਾਰੇ ਅੱਖਰ ਵਾਪਸ ਪੂਲ ਵਿੱਚ ਭੇਜੋ
+        while (target.firstChild) {
+            pool.appendChild(target.firstChild);
+        }
+    }
+
+    function checkWord(originalWord, targetArea, row) {
+        const currentAttempt = Array.from(targetArea.children).map(b => b.innerText).join('');
+        
+        if (currentAttempt === originalWord) {
+            row.style.background = '#d1ffdb';
+            row.style.borderLeft = '10px solid #2ecc71';
+            
+            confetti({
+                particleCount: 150,
+                spread: 100,
+                origin: { y: 0.6 }
+            });
+
+            scores[currentTeam]++;
+            updateScoreUI();
+        }
+    }
+
+    function updateScoreUI() {
+        document.getElementById('score1').innerText = scores[1];
+        document.getElementById('score2').innerText = scores[2];
+    }
+
+    function switchTurn() {
+        currentTeam = currentTeam === 1 ? 2 : 1;
+        document.getElementById('team1-ui').classList.toggle('active-team');
+        document.getElementById('team2-ui').classList.toggle('active-team');
+        createGame();
+    }
+
+    createGame();
+</script>
+
+</body>
+</html>
